@@ -1,20 +1,82 @@
 #include "raylib.h"
 #include <stdio.h>
 
+bool timer(float seconds) {
+    static float t = 0.0f;
+    t += GetFrameTime();
+    if (t >= seconds) {
+        t = 0.0f;
+        return true;
+    }
+    return false;
+}
+
+void type_text(Font font, char line1[], char line2[], int screenHeight, float speed, int *counter, bool *finished) {
+    int len1 = TextLength(line1);
+    int len2 = TextLength(line2);
+
+    if (*finished == false) {
+        if (timer(speed)) {
+            if (*counter < len1 || *counter < len2) {
+                *counter = *counter + 1;
+            } else {
+                *finished = true;
+            }
+        }
+    }
+
+    char display_text[999] = {0};
+    char display_text_2[999] = {0};
+    for (int i = 0; i < *counter; i++) {
+        if (i < len1) display_text[i] = line1[i];
+        if (i < len2) display_text_2[i] = line2[i];
+    }
+
+    DrawTextEx(font, display_text, (Vector2){35.0f, screenHeight - 200.0f}, (float)screenHeight / 9.0f, 1.0f, WHITE);
+    DrawTextEx(font, display_text, (Vector2){30.0f, screenHeight - 205.0f}, (float)screenHeight / 9.0f, 1.0f, WHITE);
+    DrawTextEx(font, display_text, (Vector2){25.0f, screenHeight - 200.0f}, (float)screenHeight / 9.0f, 1.0f, WHITE);
+    DrawTextEx(font, display_text, (Vector2){30.0f, screenHeight - 195.0f}, (float)screenHeight / 9.0f, 1.0f, WHITE);
+    DrawTextEx(font, display_text, (Vector2){30.0f, screenHeight - 200.0f}, (float)screenHeight / 9.0f, 1.0f, BLACK);
+    DrawTextEx(font, display_text_2, (Vector2){35.0f, screenHeight - 100.0f}, (float)screenHeight / 9.0f, 1.0f, WHITE);
+    DrawTextEx(font, display_text_2, (Vector2){30.0f, screenHeight - 105.0f}, (float)screenHeight / 9.0f, 1.0f, WHITE);
+    DrawTextEx(font, display_text_2, (Vector2){25.0f, screenHeight - 100.0f}, (float)screenHeight / 9.0f, 1.0f, WHITE);
+    DrawTextEx(font, display_text_2, (Vector2){30.0f, screenHeight - 95.0f}, (float)screenHeight / 9.0f, 1.0f, WHITE);
+    DrawTextEx(font, display_text_2, (Vector2){30.0f, screenHeight - 100.0f}, (float)screenHeight / 9.0f, 1.0f, BLACK);
+}
+
 int main(void) {
-    const int screenWidth = 1200;
+    const int screenWidth = 1300;
     const int screenHeight = 700;
-    int start_screen = 1;
+    int scene = 0;
     int counter = 0;
-    float timer = 0.0f;
+    int skip = 0;
+    int currentFrame = 0;
+    char title[11] = "chill cafe";
+    int totalFrames = 38;
+    float animSpeed = 0.06f;
     float textSpeed = 0.07f;
+    bool textFinished = false;
 
     InitWindow(screenWidth, screenHeight, "kewl lil cafe");
-    char hello[999] = "it started as this, some scary";
-    char hello_2[999] = "stuff happend. it was not cool";
+    char hello[999] = "it was a gloomy night in the town";
+    char hello_2[999] = "bills were piling up, it was scary.";
+    char hello_3[999] = "rent was due & the shop might close";
+    char hello_4[999] = "the date just kept coming closer....";
+    char hello_5[999] = "dad and I were scared, our whole";
+    char hello_6[999] = "house depends on this single bakery..";
+    char hello_7[999] = "the responsibility had fallen on me";
+    char hello_8[999] = "i only have a week, I need to win!!!";
     Font silly = LoadFontEx("assets/augiepixel.ttf", 96, 0, 0);
-    Texture2D story1_text = LoadTexture("assets/story_one.png");
-    Texture2D open_texture = LoadTexture("assets/open_img.png");
+    Texture2D story1 = LoadTexture("assets/story_1.png");
+    Texture2D story2 = LoadTexture("assets/story_2.png");
+    Texture2D story3 = LoadTexture("assets/story_3.png");
+    Texture2D story4 = LoadTexture("assets/story_4.png");
+    Texture2D animFrames[38];
+    for (int i = 0; i < totalFrames; i++) {
+        char buffer[100];
+        snprintf(buffer, sizeof(buffer), "assets/opening_anim/frame_%d.gif", i + 1);
+        animFrames[i] = LoadTexture(buffer);
+    }
     Texture2D button = LoadTexture("assets/start.png");
     int size_i = 0;
     int btnState = 0;
@@ -25,10 +87,11 @@ int main(void) {
     Vector2 mousePoint = {0.0f, 0.0f};
     Rectangle btnBounds = {screenWidth - 530.0f, screenHeight - 130.0f, (float)baseWidth, (float)baseHeight};
     SetTargetFPS(60);
+
     while (!WindowShouldClose()) {
         mousePoint = GetMousePosition();
 
-        if (start_screen == 1) {
+        if (scene == 0) {
             btnAction = false;
             if (CheckCollisionPointRec(mousePoint, btnBounds)) {
                 if (IsMouseButtonDown(MOUSE_BUTTON_LEFT))
@@ -40,7 +103,7 @@ int main(void) {
             } else
                 btnState = 0;
             if (btnAction) {
-                start_screen = 0;
+                scene = 1;
             }
             if (btnState == 1 || btnState == 2) {
                 if (size_i < 15) {
@@ -53,71 +116,143 @@ int main(void) {
                 }
             }
         }
-        if (start_screen == 0) {
-            timer += GetFrameTime();
-            if (timer >= textSpeed) {
-                if (hello[counter] != '\0') {
-                    counter = counter + 1;
-                    if (counter == 30) {
-                    }
+
+        if (scene == 1) {
+            if (timer(animSpeed)) {
+                currentFrame++;
+                if (currentFrame >= totalFrames) {
+                    scene = 2;
                 }
-                timer = 0.0f;
             }
         }
 
         BeginDrawing();
         ClearBackground(RAYWHITE);
-        if (start_screen == 0) {
-            DrawTexturePro(story1_text, (Rectangle){0, 0, (float)story1_text.width, (float)story1_text.height},
-                           (Rectangle){0, 0, (float)screenWidth, (float)screenHeight}, (Vector2){0, 0}, 0.0f, WHITE);
 
-            char display_text[999] = {0};
-            char display_text_2[999] = {0};
-            for (int i = 0; i < counter; i++) {
-                display_text[i] = hello[i];
-                display_text_2[i] = hello_2[i];
-            }
-
-            DrawTextEx(silly, display_text, (Vector2){35.0f, screenHeight - 200.0f}, (float)screenHeight / 8.5f, 1.0f,
-                       WHITE);
-            DrawTextEx(silly, display_text, (Vector2){30.0f, screenHeight - 205.0f}, (float)screenHeight / 8.5f, 1.0f,
-                       WHITE);
-            DrawTextEx(silly, display_text, (Vector2){25.0f, screenHeight - 200.0f}, (float)screenHeight / 8.5f, 1.0f,
-                       WHITE);
-            DrawTextEx(silly, display_text, (Vector2){30.0f, screenHeight - 195.0f}, (float)screenHeight / 8.5f, 1.0f,
-                       WHITE);
-            DrawTextEx(silly, display_text, (Vector2){30.0f, screenHeight - 200.0f}, (float)screenHeight / 8.5f, 1.0f,
-                       BLACK);
-            DrawTextEx(silly, display_text_2, (Vector2){35.0f, screenHeight - 100.0f}, (float)screenHeight / 8.5f, 1.0f,
-                       WHITE);
-            DrawTextEx(silly, display_text_2, (Vector2){30.0f, screenHeight - 105.0f}, (float)screenHeight / 8.5f, 1.0f,
-                       WHITE);
-            DrawTextEx(silly, display_text_2, (Vector2){25.0f, screenHeight - 100.0f}, (float)screenHeight / 8.5f, 1.0f,
-                       WHITE);
-            DrawTextEx(silly, display_text_2, (Vector2){30.0f, screenHeight - 95.0f}, (float)screenHeight / 8.5f, 1.0f,
-                       WHITE);
-            DrawTextEx(silly, display_text_2, (Vector2){30.0f, screenHeight - 100.0f}, (float)screenHeight / 8.5f, 1.0f,
-                       BLACK);
-        }
-        if (start_screen == 1) {
-            DrawTexturePro(open_texture, (Rectangle){0, 0, (float)open_texture.width, (float)open_texture.height},
+        if (scene == 0) {
+            DrawTexturePro(animFrames[0], (Rectangle){0, 0, (float)animFrames[0].width, (float)animFrames[0].height},
                            (Rectangle){0, 0, (float)screenWidth, (float)screenHeight}, (Vector2){0, 0}, 0.0f, WHITE);
-            DrawTextEx(silly, "kewl lil cafe.", (Vector2){55.0f, 50.0f}, (float)screenHeight / 5.0f, 1.0f, WHITE);
-            DrawTextEx(silly, "kewl lil cafe.", (Vector2){50.0f, 55.0f}, (float)screenHeight / 5.0f, 1.0f, WHITE);
-            DrawTextEx(silly, "kewl lil cafe.", (Vector2){45.0f, 50.0f}, (float)screenHeight / 5.0f, 1.0f, WHITE);
-            DrawTextEx(silly, "kewl lil cafe.", (Vector2){50.0f, 45.0f}, (float)screenHeight / 5.0f, 1.0f, WHITE);
-            DrawTextEx(silly, "kewl lil cafe.", (Vector2){50.0f, 50.0f}, (float)screenHeight / 5.0f, 1.0f, BLACK);
+            DrawTextEx(silly, title, (Vector2){55.0f, 50.0f}, (float)screenHeight / 5.0f, 1.0f, WHITE);
+            DrawTextEx(silly, title, (Vector2){50.0f, 55.0f}, (float)screenHeight / 5.0f, 1.0f, WHITE);
+            DrawTextEx(silly, title, (Vector2){45.0f, 50.0f}, (float)screenHeight / 5.0f, 1.0f, WHITE);
+            DrawTextEx(silly, title, (Vector2){50.0f, 45.0f}, (float)screenHeight / 5.0f, 1.0f, WHITE);
+            DrawTextEx(silly, title, (Vector2){50.0f, 50.0f}, (float)screenHeight / 5.0f, 1.0f, BLACK);
 
             Rectangle destRec = {btnBounds.x - ((float)size_i / 2.0f), btnBounds.y - ((float)size_i / 2.0f),
                                  (float)baseWidth + (float)size_i, (float)baseHeight + (float)size_i};
             DrawTexturePro(button, sourceRec, destRec, (Vector2){0, 0}, 0.0f, WHITE);
         }
+
+        if (scene == 1) {
+            DrawTexturePro(animFrames[currentFrame],
+                           (Rectangle){0, 0, (float)animFrames[currentFrame].width, (float)animFrames[currentFrame].height},
+                           (Rectangle){0, 0, (float)screenWidth, (float)screenHeight}, (Vector2){0, 0}, 0.0f, WHITE);
+        }
+
+        if (scene == 2) {
+            DrawTexturePro(story1, (Rectangle){0, 0, (float)story1.width, (float)story1.height},
+                           (Rectangle){0, 0, (float)screenWidth, (float)screenHeight}, (Vector2){0, 0}, 0.0f, WHITE);
+
+            type_text(silly, hello, hello_2, screenHeight, textSpeed, &counter, &textFinished);
+
+            if (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_SPACE) || IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+                skip = skip + 1;
+            }
+
+            if (skip == 3) {
+                counter = 0;
+                textFinished = false;
+                skip = 0;
+                scene = 3;
+            }
+
+            if (textFinished == true) {
+                if (timer(2.0f)) {
+                    counter = 0;
+                    textFinished = false;
+                    skip = 0;
+                    scene = 3;
+                }
+            }
+        }
+
+        if (scene == 3) {
+            DrawTexturePro(story2, (Rectangle){0, 0, (float)story2.width, (float)story2.height},
+                           (Rectangle){0, 0, (float)screenWidth, (float)screenHeight}, (Vector2){0, 0}, 0.0f, WHITE);
+            type_text(silly, hello_3, hello_4, screenHeight, textSpeed, &counter, &textFinished);
+
+            if (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_SPACE) || IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+                skip = skip + 1;
+            }
+
+            if (skip == 3) {
+                counter = 0;
+                textFinished = false;
+                skip = 0;
+                scene = 4;
+            }
+
+            if (textFinished == true) {
+                if (timer(2.0f)) {
+                    counter = 0;
+                    textFinished = false;
+                    skip = 0;
+                    scene = 4;
+                }
+            }
+        }
+
+        if (scene == 4) {
+            DrawTexturePro(story3, (Rectangle){0, 0, (float)story3.width, (float)story3.height},
+                           (Rectangle){0, 0, (float)screenWidth, (float)screenHeight}, (Vector2){0, 0}, 0.0f, WHITE);
+            type_text(silly, hello_5, hello_6, screenHeight, textSpeed, &counter, &textFinished);
+
+            if (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_SPACE) || IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+                skip = skip + 1;
+            }
+
+            if (skip == 3) {
+                counter = 0;
+                textFinished = false;
+                skip = 0;
+                scene = 5;
+            }
+
+            if (textFinished == true) {
+                if (timer(2.0f)) {
+                    counter = 0;
+                    textFinished = false;
+                    skip = 0;
+                    scene = 5;
+                }
+            }
+        }
+
+        if (scene == 5) {
+            DrawTexturePro(story4, (Rectangle){0, 0, (float)story4.width, (float)story4.height},
+                           (Rectangle){0, 0, (float)screenWidth, (float)screenHeight}, (Vector2){0, 0}, 0.0f, WHITE);
+            type_text(silly, hello_7, hello_8, screenHeight, textSpeed, &counter, &textFinished);
+            if (textFinished == true) {
+                if (timer(2.0f)) {
+                    counter = 0;
+                    textFinished = false;
+                    scene = 5;
+                }
+            }
+        }
+
         EndDrawing();
     }
+
     UnloadFont(silly);
-    UnloadTexture(open_texture);
+    for (int i = 0; i < totalFrames; i++) {
+        UnloadTexture(animFrames[i]);
+    }
     UnloadTexture(button);
-    UnloadTexture(story1_text);
+    UnloadTexture(story1);
+    UnloadTexture(story2);
+    UnloadTexture(story3);
+    UnloadTexture(story4);
     CloseWindow();
     return 0;
 }
