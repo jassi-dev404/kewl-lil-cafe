@@ -1,5 +1,7 @@
 #include "raylib.h"
+#include "box2d/box2d.h"
 #include <stdio.h>
+#include <math.h>
 
 bool timer(float seconds) {
     static float t = 0.0f;
@@ -44,6 +46,62 @@ void type_text(Font font, char line1[], char line2[], int screenHeight, float sp
     DrawTextEx(font, display_text_2, (Vector2){30.0f, screenHeight - 100.0f}, (float)screenHeight / 9.0f, 1.0f, BLACK);
 }
 
+b2BodyId make_body(b2WorldId worldId, float x, float y, float w, float h, float tilt, bool isDynamic) {
+    float scale = 50.0f;
+    b2BodyDef def = b2DefaultBodyDef();
+    if (isDynamic) {
+        def.type = b2_dynamicBody;
+    }
+    def.position = (b2Vec2){x / scale, y / scale};
+    b2BodyId body = b2CreateBody(worldId, &def);
+    b2Polygon box = b2MakeOffsetBox((w / 2.0f) / scale, (h / 2.0f) / scale, (b2Vec2){0.0f, 0.0f}, b2MakeRot(tilt));
+    b2ShapeDef shape = b2DefaultShapeDef();
+    b2CreatePolygonShape(body, &shape, &box);
+    return body;
+}
+
+void drag_body(Texture2D tex, b2BodyId body, bool *pickedUp, b2Vec2 *grabLocal) {
+    float scale = 50.0f;
+    Vector2 mousePoint = GetMousePosition();
+    b2Vec2 mouseWorld = {mousePoint.x / scale, mousePoint.y / scale};
+
+    if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+        b2Vec2 local = b2Body_GetLocalPoint(body, mouseWorld);
+        if (fabsf(local.x) <= (tex.width / 2.0f + 10.0f) / scale && fabsf(local.y) <= (tex.height / 2.0f + 10.0f) / scale) {
+            *pickedUp = true;
+            *grabLocal = local;
+        }
+    }
+    if (IsMouseButtonReleased(MOUSE_BUTTON_LEFT)) {
+        *pickedUp = false;
+    }
+
+    if (*pickedUp) {
+        b2Vec2 grabWorld = b2Body_GetWorldPoint(body, *grabLocal);
+        b2Vec2 vel = b2Body_GetLinearVelocity(body);
+        float mass = b2Body_GetMass(body);
+        float dx = fmaxf(-2.5f, fminf(2.5f, mouseWorld.x - grabWorld.x));
+        float dy = fmaxf(-2.5f, fminf(2.5f, mouseWorld.y - grabWorld.y));
+        b2Vec2 force = {
+            (dx * 120.0f - vel.x * 22.0f) * mass,
+            (dy * 120.0f - vel.y * 22.0f) * mass
+        };
+        b2Body_ApplyForce(body, force, grabWorld, true);
+        b2Body_SetAngularVelocity(body, b2Body_GetAngularVelocity(body) * 0.85f);
+    }
+}
+
+void draw_body(Texture2D tex, b2BodyId body) {
+    float scale = 50.0f;
+    b2Vec2 pos = b2Body_GetPosition(body);
+    float angle = b2Rot_GetAngle(b2Body_GetRotation(body)) * RAD2DEG;
+    DrawTexturePro(tex,
+                   (Rectangle){0.0f, 0.0f, (float)tex.width, (float)tex.height},
+                   (Rectangle){pos.x * scale, pos.y * scale, (float)tex.width, (float)tex.height},
+                   (Vector2){tex.width / 2.0f, tex.height / 2.0f},
+                   angle, WHITE);
+}
+
 int main(void) {
     const int screenWidth = 1300;
     const int screenHeight = 700;
@@ -83,6 +141,25 @@ int main(void) {
     bool btnAction = false;
     float baseWidth = (float)button.width * 0.7f;
     float baseHeight = (float)button.height * 0.7f;
+
+    b2WorldDef worldDef = b2DefaultWorldDef();
+    worldDef.gravity = (b2Vec2){0.0f, 50.0f};
+    b2WorldId worldId = b2CreateWorld(&worldDef);
+
+    make_body(worldId, screenWidth / 2.0f, screenHeight + 25.0f, (float)screenWidth, 50.0f, 0.0f, false);
+    make_body(worldId, screenWidth / 2.0f, -25.0f, (float)screenWidth, 50.0f, 0.0f, false);
+    make_body(worldId, -25.0f, screenHeight / 2.0f, 50.0f, (float)screenHeight, 0.0f, false);
+    make_body(worldId, screenWidth + 25.0f, screenHeight / 2.0f, 50.0f, (float)screenHeight, 0.0f, false);
+
+    Image spoonImg = LoadImage("assets/spoon.png");
+    ImageCrop(&spoonImg, GetImageAlphaBorder(spoonImg, 0.1f));
+    Texture2D spoon = LoadTextureFromImage(spoonImg);
+    UnloadImage(spoonImg);
+
+    b2BodyId spoonId = make_body(worldId, 500.0f, 100.0f, 140.0f, 24.0f, -0.78f, true);
+    bool spoonPicked = false;
+    b2Vec2 spoonGrab = {0.0f, 0.0f};
+
     Rectangle sourceRec = {0, 0, (float)button.width, (float)button.height};
     Vector2 mousePoint = {0.0f, 0.0f};
     Rectangle btnBounds = {screenWidth - 530.0f, screenHeight - 130.0f, (float)baseWidth, (float)baseHeight};
@@ -126,6 +203,11 @@ int main(void) {
             }
         }
 
+        if (scene == 6) {
+            drag_body(spoon, spoonId, &spoonPicked, &spoonGrab);
+            b2World_Step(worldId, 1.0f / 60.0f, 4);
+        }
+
         BeginDrawing();
         ClearBackground(RAYWHITE);
 
@@ -147,6 +229,17 @@ int main(void) {
             DrawTexturePro(animFrames[currentFrame],
                            (Rectangle){0, 0, (float)animFrames[currentFrame].width, (float)animFrames[currentFrame].height},
                            (Rectangle){0, 0, (float)screenWidth, (float)screenHeight}, (Vector2){0, 0}, 0.0f, WHITE);
+
+            if (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_SPACE) || IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+                skip = skip + 1;
+            }
+
+            if (skip == 3) {
+                counter = 0;
+                textFinished = false;
+                skip = 0;
+                scene = 2;
+            }
         }
 
         if (scene == 2) {
@@ -232,18 +325,37 @@ int main(void) {
             DrawTexturePro(story4, (Rectangle){0, 0, (float)story4.width, (float)story4.height},
                            (Rectangle){0, 0, (float)screenWidth, (float)screenHeight}, (Vector2){0, 0}, 0.0f, WHITE);
             type_text(silly, hello_7, hello_8, screenHeight, textSpeed, &counter, &textFinished);
+
+            if (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_SPACE) || IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+                skip = skip + 1;
+            }
+
+            if (skip == 3) {
+                counter = 0;
+                textFinished = false;
+                skip = 0;
+                scene = 6;
+            }
+
             if (textFinished == true) {
                 if (timer(2.0f)) {
                     counter = 0;
                     textFinished = false;
-                    scene = 5;
+                    skip = 0;
+                    scene = 6;
                 }
             }
+        }
+
+        if (scene == 6) {
+            ClearBackground(RAYWHITE);
+            draw_body(spoon, spoonId);
         }
 
         EndDrawing();
     }
 
+    b2DestroyWorld(worldId);
     UnloadFont(silly);
     for (int i = 0; i < totalFrames; i++) {
         UnloadTexture(animFrames[i]);
@@ -253,6 +365,7 @@ int main(void) {
     UnloadTexture(story2);
     UnloadTexture(story3);
     UnloadTexture(story4);
+    UnloadTexture(spoon);
     CloseWindow();
     return 0;
 }

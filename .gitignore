@@ -2,3 +2,7 @@ raylib.h
 game
 .clang-format
 /main cafe game image 1 2
+box2d.h
+.DS_Store
+.DS_Store
+assets/.DS_Store
