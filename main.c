@@ -1,7 +1,8 @@
-#include "raylib.h"
 #include "box2d/box2d.h"
-#include <stdio.h>
+#include "raylib.h"
 #include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
 
 bool timer(float seconds) {
     static float t = 0.0f;
@@ -30,8 +31,10 @@ void type_text(Font font, char line1[], char line2[], int screenHeight, float sp
     char display_text[999] = {0};
     char display_text_2[999] = {0};
     for (int i = 0; i < *counter; i++) {
-        if (i < len1) display_text[i] = line1[i];
-        if (i < len2) display_text_2[i] = line2[i];
+        if (i < len1)
+            display_text[i] = line1[i];
+        if (i < len2)
+            display_text_2[i] = line2[i];
     }
 
     DrawTextEx(font, display_text, (Vector2){35.0f, screenHeight - 200.0f}, (float)screenHeight / 9.0f, 1.0f, WHITE);
@@ -67,7 +70,8 @@ void drag_body(Texture2D tex, b2BodyId body, bool *pickedUp, b2Vec2 *grabLocal) 
 
     if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
         b2Vec2 local = b2Body_GetLocalPoint(body, mouseWorld);
-        if (fabsf(local.x) <= (tex.width / 2.0f + 10.0f) / scale && fabsf(local.y) <= (tex.height / 2.0f + 10.0f) / scale) {
+        if (fabsf(local.x) <= (tex.width / 2.0f + 10.0f) / scale &&
+            fabsf(local.y) <= (tex.height / 2.0f + 10.0f) / scale) {
             *pickedUp = true;
             *grabLocal = local;
         }
@@ -82,10 +86,7 @@ void drag_body(Texture2D tex, b2BodyId body, bool *pickedUp, b2Vec2 *grabLocal) 
         float mass = b2Body_GetMass(body);
         float dx = fmaxf(-2.5f, fminf(2.5f, mouseWorld.x - grabWorld.x));
         float dy = fmaxf(-2.5f, fminf(2.5f, mouseWorld.y - grabWorld.y));
-        b2Vec2 force = {
-            (dx * 120.0f - vel.x * 22.0f) * mass,
-            (dy * 120.0f - vel.y * 22.0f) * mass
-        };
+        b2Vec2 force = {(dx * 120.0f - vel.x * 22.0f) * mass, (dy * 120.0f - vel.y * 22.0f) * mass};
         b2Body_ApplyForce(body, force, grabWorld, true);
         b2Body_SetAngularVelocity(body, b2Body_GetAngularVelocity(body) * 0.85f);
     }
@@ -95,11 +96,9 @@ void draw_body(Texture2D tex, b2BodyId body) {
     float scale = 50.0f;
     b2Vec2 pos = b2Body_GetPosition(body);
     float angle = b2Rot_GetAngle(b2Body_GetRotation(body)) * RAD2DEG;
-    DrawTexturePro(tex,
-                   (Rectangle){0.0f, 0.0f, (float)tex.width, (float)tex.height},
+    DrawTexturePro(tex, (Rectangle){0.0f, 0.0f, (float)tex.width, (float)tex.height},
                    (Rectangle){pos.x * scale, pos.y * scale, (float)tex.width, (float)tex.height},
-                   (Vector2){tex.width / 2.0f, tex.height / 2.0f},
-                   angle, WHITE);
+                   (Vector2){tex.width / 2.0f, tex.height / 2.0f}, angle, WHITE);
 }
 
 int main(void) {
@@ -114,8 +113,18 @@ int main(void) {
     float animSpeed = 0.06f;
     float textSpeed = 0.07f;
     bool textFinished = false;
+    int liquid_w = 4;
+    int x_grid = screenWidth / liquid_w;
+    int y_grid = screenHeight / liquid_w;
+    int pixels[x_grid * y_grid] = {};
+    int pixels_size = x_grid * y_grid;
+    int pixel_x = 0;
+    int pixel_y = 0;
+    int pixel_counter = 0;
+    int random = 0;
 
     InitWindow(screenWidth, screenHeight, "kewl lil cafe");
+    Font silly = LoadFontEx("assets/augiepixel.ttf", 96, 0, 0);
     char hello[999] = "it was a gloomy night in the town";
     char hello_2[999] = "bills were piling up, it was scary.";
     char hello_3[999] = "rent was due & the shop might close";
@@ -124,7 +133,6 @@ int main(void) {
     char hello_6[999] = "house depends on this single bakery..";
     char hello_7[999] = "the responsibility had fallen on me";
     char hello_8[999] = "i only have a week, I need to win!!!";
-    Font silly = LoadFontEx("assets/augiepixel.ttf", 96, 0, 0);
     Texture2D story1 = LoadTexture("assets/story_1.png");
     Texture2D story2 = LoadTexture("assets/story_2.png");
     Texture2D story3 = LoadTexture("assets/story_3.png");
@@ -153,6 +161,7 @@ int main(void) {
 
     Image spoonImg = LoadImage("assets/spoon.png");
     ImageCrop(&spoonImg, GetImageAlphaBorder(spoonImg, 0.1f));
+    ImageResize(&spoonImg, (int)(spoonImg.width * 0.5), (int)(spoonImg.height * 0.5));
     Texture2D spoon = LoadTextureFromImage(spoonImg);
     UnloadImage(spoonImg);
 
@@ -163,7 +172,13 @@ int main(void) {
     Rectangle sourceRec = {0, 0, (float)button.width, (float)button.height};
     Vector2 mousePoint = {0.0f, 0.0f};
     Rectangle btnBounds = {screenWidth - 530.0f, screenHeight - 130.0f, (float)baseWidth, (float)baseHeight};
-    SetTargetFPS(60);
+    int i = 0;
+    while (i != 100) {
+        pixels[50 + (i * x_grid)] = 1;
+        i = i + 1;
+    }
+
+    SetTargetFPS(120);
 
     while (!WindowShouldClose()) {
         mousePoint = GetMousePosition();
@@ -226,9 +241,10 @@ int main(void) {
         }
 
         if (scene == 1) {
-            DrawTexturePro(animFrames[currentFrame],
-                           (Rectangle){0, 0, (float)animFrames[currentFrame].width, (float)animFrames[currentFrame].height},
-                           (Rectangle){0, 0, (float)screenWidth, (float)screenHeight}, (Vector2){0, 0}, 0.0f, WHITE);
+            DrawTexturePro(
+                animFrames[currentFrame],
+                (Rectangle){0, 0, (float)animFrames[currentFrame].width, (float)animFrames[currentFrame].height},
+                (Rectangle){0, 0, (float)screenWidth, (float)screenHeight}, (Vector2){0, 0}, 0.0f, WHITE);
 
             if (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_SPACE) || IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
                 skip = skip + 1;
@@ -350,8 +366,52 @@ int main(void) {
         if (scene == 6) {
             ClearBackground(RAYWHITE);
             draw_body(spoon, spoonId);
+            while (pixel_counter != pixels_size) {
+                while (pixel_y != y_grid) {
+                    while (pixel_x != x_grid) {
+                        if (pixels[pixel_counter] == 1) {
+                            DrawRectangle(pixel_x * liquid_w, pixel_y * liquid_w, liquid_w, liquid_w, BLUE);
+                            if (pixel_counter + x_grid < pixels_size) {
+                                if (pixels[pixel_counter + x_grid] == 0) {
+                                    pixels[pixel_counter] = 0;
+                                    pixels[pixel_counter + x_grid] = 2;
+                                } else if (pixel_x > 0 && pixel_x < x_grid - 1) {
+                                    if (pixels[pixel_counter + x_grid + 1] == 0 &&
+                                        pixels[pixel_counter + x_grid - 1] != 0) {
+                                        pixels[pixel_counter] = 0;
+                                        pixels[pixel_counter + x_grid + 1] = 2;
+                                    } else if (pixels[pixel_counter + x_grid + 1] != 0 &&
+                                               pixels[pixel_counter + x_grid - 1] == 0) {
+                                        pixels[pixel_counter] = 0;
+                                        pixels[pixel_counter + x_grid - 1] = 2;
+                                    } else if (pixels[pixel_counter + x_grid + 1] == 0 &&
+                                               pixels[pixel_counter + x_grid - 1] == 0) {
+                                        random = rand() % 2;
+                                        if (random == 1) {
+                                            pixels[pixel_counter] = 0;
+                                            pixels[pixel_counter + x_grid + 1] = 2;
+                                        }
+                                        if (random == 0) {
+                                            pixels[pixel_counter] = 0;
+                                            pixels[pixel_counter + x_grid - 1] = 2;
+                                        }
+                                    }
+                                }
+                            }
+                        } else if (pixels[pixel_counter] == 2) {
+                            DrawRectangle(pixel_x * liquid_w, pixel_y * liquid_w, liquid_w, liquid_w, BLUE);
+                            pixels[pixel_counter] = 1;
+                        }
+                        pixel_counter = pixel_counter + 1;
+                        pixel_x = pixel_x + 1;
+                    }
+                    pixel_x = 0;
+                    pixel_y = pixel_y + 1;
+                }
+                pixel_y = 0;
+            }
+            pixel_counter = 0;
         }
-
         EndDrawing();
     }
 
