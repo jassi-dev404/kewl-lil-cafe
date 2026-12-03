@@ -1,8 +1,9 @@
 #include "objects.h"
+#include "raylib.h"
 #include <math.h>
 #include <stdlib.h>
 
-#define SHOVEL_TOUCHES 10
+#define SHOVEL_TOUCHES 4
 
 static b2BodyId make_body(b2WorldId worldId, float x, float y, float w, float h, float tilt, bool isDynamic) {
     float scale = 50.0f;
@@ -217,10 +218,10 @@ void draw_objects(SimWorld *sim, int *pixels, int *shovel_touches, int x_grid, i
             int pixel_x = 0;
             while (pixel_x != x_grid) {
                 if (pixels[pixel_counter] == 1 || pixels[pixel_counter] == 2) {
-                    DrawRectangle(pixel_x * liquid_w, pixel_y * liquid_w, liquid_w, liquid_w, BLUE);
+                    DrawRectangle(pixel_x * liquid_w, pixel_y * liquid_w, liquid_w, liquid_w, (Color){255, 255, 255, 255});
                     pixels[pixel_counter] = 1;
                 } else if (pixels[pixel_counter] == 4 || pixels[pixel_counter] == 5) {
-                    DrawRectangle(pixel_x * liquid_w, pixel_y * liquid_w, liquid_w, liquid_w, BROWN);
+                    DrawRectangle(pixel_x * liquid_w, pixel_y * liquid_w, liquid_w, liquid_w, (Color){247, 232, 181, 255});
                     pixels[pixel_counter] = 4;
                 }
                 pixel_counter = pixel_counter + 1;
@@ -241,11 +242,11 @@ void draw_objects(SimWorld *sim, int *pixels, int *shovel_touches, int x_grid, i
                 if (pixels[pixel_counter] == 1 || pixels[pixel_counter] == 4) {
                     int put_settled = 1;
                     int put_moving = 2;
-                    Color sand_color = BLUE;
+                    Color sand_color = (Color){255, 255, 255, 255};
                     if (pixels[pixel_counter] == 4) {
                         put_settled = 4;
                         put_moving = 5;
-                        sand_color = BROWN;
+                        sand_color = (Color){247, 232, 181, 255};
                     }
 
                     int hit = hit_image(sim->items, sim->item_count, pixel_x, pixel_y, liquid_w);
@@ -255,7 +256,7 @@ void draw_objects(SimWorld *sim, int *pixels, int *shovel_touches, int x_grid, i
                         if (shovel_touches[pixel_counter] >= SHOVEL_TOUCHES) {
                             put_settled = 4;
                             put_moving = 5;
-                            sand_color = BROWN;
+                            sand_color = (Color){247, 232, 181, 255};
                         }
                     }
 
@@ -323,9 +324,9 @@ void draw_objects(SimWorld *sim, int *pixels, int *shovel_touches, int x_grid, i
                     }
                 } else if (pixels[pixel_counter] == 2 || pixels[pixel_counter] == 5) {
                     if (step == steps - 1) {
-                        Color sand_color = BLUE;
+                        Color sand_color = (Color){255, 255, 255, 255};
                         if (pixels[pixel_counter] == 5) {
-                            sand_color = BROWN;
+                            sand_color = (Color){247, 232, 181, 255};
                         }
                         DrawRectangle(pixel_x * liquid_w, pixel_y * liquid_w, liquid_w, liquid_w, sand_color);
                     }

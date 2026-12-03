@@ -5,13 +5,21 @@
 #include <stdlib.h>
 #include <time.h>
 
+Font silly;
+
 bool timer(float seconds) {
     static float t = 0.0f;
     t += GetFrameTime();
+    float time_left = seconds - t;
     if (t >= seconds) {
         t = 0.0f;
         return true;
     }
+    DrawTextEx(silly, TextFormat("%.1f", time_left), (Vector2){25.0f, 20.0f}, 60.0f, 1.0f, WHITE);
+    DrawTextEx(silly, TextFormat("%.1f", time_left), (Vector2){20.0f, 15.0f}, 60.0f, 1.0f, WHITE);
+    DrawTextEx(silly, TextFormat("%.1f", time_left), (Vector2){15.0f, 20.0f}, 60.0f, 1.0f, WHITE);
+    DrawTextEx(silly, TextFormat("%.1f", time_left), (Vector2){20.0f, 25.0f}, 60.0f, 1.0f, WHITE);
+    DrawTextEx(silly, TextFormat("%.1f", time_left), (Vector2){20.0f, 20.0f}, 60.0f, 1.0f, BLACK);
     return false;
 }
 
@@ -63,6 +71,7 @@ int main(void) {
     int i = 0;
     int counter2 = 0;
     int counter3 = 0;
+    int counter4 = 0;
     int total_liquid = 0;
     int clicked_counter = 0;
     int random = 0;
@@ -71,6 +80,7 @@ int main(void) {
     bool flag_mixed = false;
     bool flag_lost_7 = false;
     bool flag_won_7 = false;
+    bool spawned = false;
     int flag_task = random_r(0, 1);
     int currentFrame = 0;
     char title[11] = "chill cafe";
@@ -88,7 +98,10 @@ int main(void) {
     InitWindow(screenWidth, screenHeight, "kewl lil cafe");
     InitAudioDevice();
     Music storytheme = LoadMusicStream("assets/story_theme.wav");
-    Font silly = LoadFontEx("assets/augiepixel.ttf", 96, 0, 0);
+    SetMusicVolume(storytheme, 2.0f);
+    Music starttheme = LoadMusicStream("assets/start_theme.wav");
+    Music minigametheme = LoadMusicStream("assets/minigame_theme.wav");
+    silly = LoadFontEx("assets/augiepixel.ttf", 96, 0, 0);
     char hello[999] = "it was a gloomy night in the town";
     char hello_2[999] = "bills were piling up, it was scary.";
     char hello_3[999] = "rent was due & the shop might close";
@@ -136,9 +149,6 @@ int main(void) {
 
     SimWorld sim = {0};
     init_objects(&sim, screenWidth, screenHeight, pixels, x_grid, y_grid, liquid_w, speed);
-    add_image(&sim, "assets/shovel.png", 0.5f, 500.0f, 100.0f, -0.78f, true);
-    add_image(&sim, "assets/spoon.png", 0.5f, 500.0f, 100.0f, -0.78f, true);
-    add_image(&sim, "assets/test.png", 0.5f, 300.0f, 100.0f, -0.78f, true);
 
     Rectangle sourceRec = {0, 0, (float)button.width, (float)button.height};
     Vector2 mousePoint = {0.0f, 0.0f};
@@ -147,17 +157,42 @@ int main(void) {
     while (sy < 85) {
         int sx = 112;
         while (sx < 212) {
-            pixels[sx + (sy * x_grid)] = 1;
+            random = random_r(1, 15);
+            if (random == 5) {
+                pixels[sx + (sy * x_grid)] = 4;
+            } else {
+                pixels[sx + (sy * x_grid)] = 1;
+            }
             sx = sx + 1;
         }
         sy = sy + 1;
     }
+    random = 0;
 
     i = 0;
     while (i != 5) {
         random_x[i] = random_r(150, screenWidth - 150);
         random_y[i] = random_r(150, screenHeight - 150);
-        i = i + 1;
+
+        bool overlap = false;
+        int j = 0;
+        while (j < i) {
+            int dx = random_x[i] - random_x[j];
+            int dy = random_y[i] - random_y[j];
+            if (dx < 0)
+                dx = -dx;
+            if (dy < 0)
+                dy = -dy;
+
+            if (dx < 150 && dy < 150) {
+                overlap = true;
+            }
+            j = j + 1;
+        }
+
+        if (overlap == false) {
+            i = i + 1;
+        }
     }
 
     Rectangle bounds1 = {random_x[0], random_y[0], 150, 150};
@@ -172,13 +207,38 @@ int main(void) {
         mousePoint = GetMousePosition();
 
         UpdateMusicStream(storytheme);
-        if (scene >= 1 && scene <= 5) {
+        UpdateMusicStream(starttheme);
+        UpdateMusicStream(minigametheme);
+
+        if (scene == 0) {
+            if (!IsMusicStreamPlaying(starttheme)) {
+                PlayMusicStream(starttheme);
+            }
+            if (IsMusicStreamPlaying(storytheme)) {
+                StopMusicStream(storytheme);
+            }
+            if (IsMusicStreamPlaying(minigametheme)) {
+                StopMusicStream(minigametheme);
+            }
+        } else if (scene >= 1 && scene <= 5) {
             if (!IsMusicStreamPlaying(storytheme)) {
                 PlayMusicStream(storytheme);
             }
-        } else {
+            if (IsMusicStreamPlaying(starttheme)) {
+                StopMusicStream(starttheme);
+            }
+            if (IsMusicStreamPlaying(minigametheme)) {
+                StopMusicStream(minigametheme);
+            }
+        } else if (scene >= 6) {
+            if (IsMusicStreamPlaying(starttheme)) {
+                StopMusicStream(starttheme);
+            }
             if (IsMusicStreamPlaying(storytheme)) {
                 StopMusicStream(storytheme);
+            }
+            if (!IsMusicStreamPlaying(minigametheme)) {
+                PlayMusicStream(minigametheme);
             }
         }
 
@@ -188,18 +248,17 @@ int main(void) {
         bool isHovered4 = CheckCollisionPointRec(mousePoint, bounds4);
         bool isHovered5 = CheckCollisionPointRec(mousePoint, bounds5);
 
-        if (scene == 7) {
-          if (isHovered1 || isHovered2 || isHovered4 || isHovered5) {
+        if (scene == 7 && !flag_won_7 && !flag_lost_7) {
             if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
-              clicked_counter = clicked_counter + 1;
-              if (clicked_counter == 3) {
-                flag_lost_7 = true;
-              }
+                if (isHovered3) {
+                    flag_won_7 = true;
+                } else if (isHovered1 || isHovered2 || isHovered4 || isHovered5) {
+                    clicked_counter = clicked_counter + 1;
+                    if (clicked_counter == 5) {
+                        flag_lost_7 = true;
+                    }
+                }
             }
-          }
-          if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && isHovered3) {
-            flag_won_7 = true;
-          }
         }
 
         if (scene == 0) {
@@ -238,6 +297,16 @@ int main(void) {
         }
 
         if (scene == 6) {
+            if (!spawned) {
+                if (random_r(0, 1) == 0) {
+                    random_x[6] = random_r(150, 340);
+                } else {
+                    random_x[6] = random_r(940, screenWidth - 150);
+                }
+                random_y[6] = random_r(150, 350);
+                add_image(&sim, "assets/spoon.png", 0.5f, random_x[6], random_y[6], -0.78f, true);
+                spawned = true;
+            }
             update_objects(&sim, speed);
         }
 
@@ -255,7 +324,7 @@ int main(void) {
             counter2 = counter2 + 1;
         }
 
-        if (counter3 > total_liquid / 1.15) {
+        if (counter3 > total_liquid / 1.7) {
             flag_mixed = true;
         }
 
@@ -312,7 +381,7 @@ int main(void) {
             }
 
             if (textFinished == true) {
-                if (timer(2.0f)) {
+                if (timer(5.0f)) {
                     counter = 0;
                     textFinished = false;
                     skip = 0;
@@ -387,10 +456,9 @@ int main(void) {
                 textFinished = false;
                 skip = 0;
                 if (flag_task == 0) {
-                scene = 6;
-                }
-                else if (flag_task == 1) {
-                  scene = 7;
+                    scene = 6;
+                } else if (flag_task == 1) {
+                    scene = 7;
                 }
             }
 
@@ -400,35 +468,109 @@ int main(void) {
                     textFinished = false;
                     skip = 0;
                     if (flag_task == 0) {
-                    scene = 6;
-                    }
-                    else if (flag_task == 1) {
-                      scene = 7;
+                        scene = 6;
+                    } else if (flag_task == 1) {
+                        scene = 7;
                     }
                 }
             }
         }
 
         if (scene == 6) {
-            ClearBackground(RAYWHITE);
-                draw_objects(&sim, pixels, shovel_touches, x_grid, y_grid, liquid_w, speed);
-                if (flag_mixed == true) {
-                    DrawText("Congrats! You Mixed It UP!!", 190, 200, 20, LIGHTGRAY);
+            ClearBackground(GRAY);
+            if (timer(7.0)) {
+                if (flag_mixed == false) {
+                    exit(0);
                 }
+            }
+            draw_objects(&sim, pixels, shovel_touches, x_grid, y_grid, liquid_w, speed);
+            if (flag_mixed == true) {
+                DrawText("Congrats! You Mixed It UP!!", 190, 200, 20, LIGHTGRAY);
+                if (timer(1.5f)) {
+                    b2DestroyBody(sim.items[0].body);
+                    UnloadImage(sim.items[0].img);
+                    UnloadTexture(sim.items[0].tex);
+                    sim.item_count = 0;
+                    spawned = false;
+                    flag_won_7 = false;
+                    flag_lost_7 = false;
+                    clicked_counter = 0;
+                    i = 0;
+                    while (i != 5) {
+                        random_x[i] = random_r(150, screenWidth - 150);
+                        random_y[i] = random_r(150, screenHeight - 150);
+                        bool overlap = false;
+                        int j = 0;
+                        while (j < i) {
+                            int dx = random_x[i] - random_x[j];
+                            int dy = random_y[i] - random_y[j];
+                            if (dx < 0)
+                                dx = -dx;
+                            if (dy < 0)
+                                dy = -dy;
+                            if (dx < 150 && dy < 150)
+                                overlap = true;
+                            j = j + 1;
+                        }
+                        if (overlap == false)
+                            i = i + 1;
+                    }
+                    bounds1 = (Rectangle){random_x[0], random_y[0], 150, 150};
+                    bounds2 = (Rectangle){random_x[1], random_y[1], 150, 150};
+                    bounds3 = (Rectangle){random_x[2], random_y[2], 150, 150};
+                    bounds4 = (Rectangle){random_x[3], random_y[3], 150, 150};
+                    bounds5 = (Rectangle){random_x[4], random_y[4], 150, 150};
+                    scene = 7;
+                }
+            }
         }
 
         if (scene == 7) {
-          DrawTexture(cement, random_x[0], random_y[0], WHITE);
-          DrawTexture(chalk, random_x[1], random_y[1], WHITE);
-          DrawTexture(flour, random_x[2], random_y[2], WHITE);
-          DrawTexture(rocks, random_x[3], random_y[3], WHITE);
-          DrawTexture(sand, random_x[4], random_y[4], WHITE);
-          if (flag_lost_7 == true && flag_won_7 == false) {
-            DrawText("Congrats! You FUCKING LOST!!", 190, 200, 20, RED);
-          }
-          if (flag_won_7 == true && flag_lost_7 == false) {
-            DrawText("Congrats! You FUCKING WON!!", 190, 200, 20, RED);
-          }
+            ClearBackground(GRAY);
+            DrawTexture(cement, random_x[0], random_y[0], WHITE);
+            DrawTexture(chalk, random_x[1], random_y[1], WHITE);
+            DrawTexture(flour, random_x[2], random_y[2], WHITE);
+            DrawTexture(rocks, random_x[3], random_y[3], WHITE);
+            DrawTexture(sand, random_x[4], random_y[4], WHITE);
+            if (flag_lost_7 == true && flag_won_7 == false) {
+                DrawText("Congrats! You FUCKING LOST!!", 190, 200, 20, RED);
+            }
+            if (flag_won_7 == true && flag_lost_7 == false) {
+                DrawText("Congrats! You FUCKING WON!!", 190, 200, 20, RED);
+            }
+            if (timer(1.8f)) {
+                if (flag_won_7 == false) {
+                    exit(0);
+                }
+                if (flag_won_7 == true) {
+                    flag_mixed = false;
+                    counter2 = 0;
+                    counter3 = 0;
+                    counter4 = 0;
+                    total_liquid = 0;
+                    while (counter4 != num_pixels) {
+                        if (pixels[counter4] == 4 || pixels[counter4] == 1) {
+                            random = random_r(1, 15);
+                            if (random == 5) {
+                                pixels[counter4] = 4;
+                            } else {
+                                pixels[counter4] = 1;
+                            }
+                        } else if (pixels[counter4] == 5 || pixels[counter4] == 2) {
+                            random = random_r(1, 15);
+                            if (random == 5) {
+                                pixels[counter4] = 5;
+                            } else {
+                                pixels[counter4] = 2;
+                            }
+                        }
+                        shovel_touches[counter4] = 0;
+                        counter4 = counter4 + 1;
+                    }
+                    random = 0;
+                    scene = 6;
+                }
+            }
         }
 
         EndDrawing();
@@ -440,6 +582,8 @@ int main(void) {
         UnloadTexture(animFrames[i]);
     }
     UnloadMusicStream(storytheme);
+    UnloadMusicStream(starttheme);
+    UnloadMusicStream(minigametheme);
     CloseAudioDevice();
     UnloadTexture(button);
     UnloadTexture(story1);
